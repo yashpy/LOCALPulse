@@ -244,9 +244,10 @@ async function main() {
   }
   results.gates = { passed: failures.length === 0, failures };
 
-  fs.writeFileSync(path.join(__dirname, 'results.json'), JSON.stringify(results, null, 2) + '\n');
+  const suffix = process.env.EVAL_OUT ? `_${process.env.EVAL_OUT.toUpperCase()}` : '';
+  fs.writeFileSync(path.join(__dirname, `results${suffix.toLowerCase()}.json`), JSON.stringify(results, null, 2) + '\n');
   const md = renderMd(results);
-  fs.writeFileSync(path.join(__dirname, 'RESULTS.md'), md);
+  fs.writeFileSync(path.join(__dirname, `RESULTS${suffix}.md`), md);
   if (process.argv.includes('--update-readme')) {
     const rp = path.join(ROOT, 'README.md');
     const readme = fs.readFileSync(rp, 'utf8');

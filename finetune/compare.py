@@ -41,9 +41,15 @@ def run_gpt4o():
     return preds, lat, cost
 
 res = {}
-for name, fn in [("lora_distilroberta", run_lora), ("gpt-4o", run_gpt4o)]:
+runs = [("lora_distilroberta", run_lora)]
+if os.environ.get("OPENAI_API_KEY"):
+    runs.append(("gpt-4o", run_gpt4o))
+else:
+    res["gpt-4o"] = {"skipped": "OPENAI_API_KEY not set"}
+for name, fn in runs:
     p, lat, cost = fn()
     res[name] = {"accuracy": round(accuracy_score(gold, p), 3), "macro_f1": round(f1_score(gold, p, average="macro"), 3),
                  "p50_latency_ms": round(statistics.median(lat), 1), "usd_per_1k_reviews": round(cost / len(rows) * 1000, 4), "n": len(rows)}
+res["eval_set"] = "synthetic held out reviews 140 to 199 (never trained on)"
 json.dump(res, open(ROOT / "finetune/results.json", "w"), indent=2)
 print(json.dumps(res, indent=2))

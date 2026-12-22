@@ -22,6 +22,8 @@ def main():
     ap.add_argument("--base", default="distilroberta-base")
     ap.add_argument("--epochs", type=int, default=4)
     ap.add_argument("--train_size", type=int, default=6000)
+    ap.add_argument("--max_len", type=int, default=256)
+    ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--out", default=str(ROOT / "finetune/adapter"))
     a = ap.parse_args()
 
@@ -31,7 +33,7 @@ def main():
     evald = synthetic("test")
 
     tok = AutoTokenizer.from_pretrained(a.base)
-    enc = lambda b: tok(b["text"], truncation=True, max_length=256)
+    enc = lambda b: tok(b["text"], truncation=True, max_length=a.max_len)
     train, evald = train.map(enc, batched=True), evald.map(enc, batched=True)
 
     model = AutoModelForSequenceClassification.from_pretrained(a.base, num_labels=3, id2label=dict(enumerate(LABELS)), label2id={l: i for i, l in enumerate(LABELS)})
@@ -42,7 +44,7 @@ def main():
         pred = np.argmax(p.predictions, axis=-1)
         return {"accuracy": accuracy_score(p.label_ids, pred), "macro_f1": f1_score(p.label_ids, pred, average="macro")}
 
-    args = TrainingArguments(output_dir="/tmp/lp_lora", num_train_epochs=a.epochs, per_device_train_batch_size=32, learning_rate=3e-4,
+    args = TrainingArguments(output_dir="/tmp/lp_lora", num_train_epochs=a.epochs, per_device_train_batch_size=a.batch, learning_rate=3e-4,
                              eval_strategy="epoch", save_strategy="no", logging_steps=50, report_to=[], seed=42)
     tr = Trainer(model=model, args=args, train_dataset=train, eval_dataset=evald, data_collator=DataCollatorWithPadding(tok), compute_metrics=metrics)
     tr.train()

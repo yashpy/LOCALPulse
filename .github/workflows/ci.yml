@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+  pull-requests: write   # sticky eval comment on the PR
+
 jobs:
   test-and-eval:
     runs-on: ubuntu-latest
@@ -52,7 +56,7 @@ jobs:
         run: |
           cat evals/RESULTS.md >> "$GITHUB_STEP_SUMMARY" || true
       - name: Comment eval results on PR
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           header: evals
