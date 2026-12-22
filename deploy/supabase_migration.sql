@@ -1,3 +1,13 @@
+-- Move the old, empty, incompatible Supabase era tables aside (reversible, nothing deleted).
+CREATE SCHEMA IF NOT EXISTS legacy;
+DO $$ BEGIN
+  IF to_regclass('public.businesses') IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='businesses' AND column_name='cached_data') THEN
+    ALTER TABLE public.chat_logs SET SCHEMA legacy;
+    ALTER TABLE public.businesses SET SCHEMA legacy;
+    IF to_regclass('public.signup_requests') IS NOT NULL THEN ALTER TABLE public.signup_requests SET SCHEMA legacy; END IF;
+  END IF;
+END $$;
 SET search_path = public, extensions;
 -- LOCALPulse schema: multi-tenant with real Postgres Row-Level Security.
 -- Tenancy model: every business row is owned by exactly one user (owner_id).
