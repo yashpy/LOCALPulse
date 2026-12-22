@@ -96,6 +96,7 @@ async function fetchGoogleData(business) {
       rating: r.rating,
       text: r.text,
       time: r.relative_time_description,
+      unixTime: r.time,
     })),
   };
 }

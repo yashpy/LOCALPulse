@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: localpulse-api
+  namespace: localpulse
+  labels: { app: localpulse-api }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: localpulse-api } }
+  strategy: { rollingUpdate: { maxSurge: 1, maxUnavailable: 0 } }
+  template:
+    metadata: { labels: { app: localpulse-api } }
+    spec:
+      serviceAccountName: localpulse-api   # bound to a GSA via Workload Identity (Secret Manager access)
+      securityContext: { runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: api
+          image: REGION-docker.pkg.dev/PROJECT_ID/localpulse/api:TAG   # set by deploy-gke workflow
+          ports: [{ containerPort: 8080 }]
+          envFrom:
+            - configMapRef: { name: localpulse-config }
+            - secretRef: { name: localpulse-secrets }
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          readinessProbe: { httpGet: { path: /health, port: 8080 }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /health, port: 8080 }, initialDelaySeconds: 10, periodSeconds: 15 }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: localpulse-api
+  namespace: localpulse
+  annotations:
+    iam.gke.io/gcp-service-account: localpulse-api@PROJECT_ID.iam.gserviceaccount.com

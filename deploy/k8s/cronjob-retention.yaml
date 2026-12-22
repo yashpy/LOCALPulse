@@ -1,0 +1,19 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: localpulse-retention
+  namespace: localpulse
+spec:
+  schedule: "17 9 * * *"   # daily 09:17 UTC (02:17 Phoenix)
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: retention
+              image: postgres:16-alpine
+              envFrom: [{ secretRef: { name: localpulse-secrets } }]
+              command: ["sh", "-c", "psql \"$DATABASE_URL\" -c 'SELECT * FROM lp_apply_retention(730, 365, 7)'"]

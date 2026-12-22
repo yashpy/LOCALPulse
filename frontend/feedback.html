@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Share your feedback</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#0B1220; --panel:#101A2E; --line:#1E2C46; --pulse:#00D9A3; --amber:#FFB454; --text:#E7ECF5; --muted:#8593AD; }
+  *{box-sizing:border-box;}
+  body{margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; background:var(--bg); color:var(--text); font-family:'Inter',sans-serif;}
+  .card{width:100%; max-width:420px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:28px;}
+  h1{font-family:'Space Grotesk',sans-serif; font-size:22px; margin:0 0 4px;}
+  p{color:var(--muted); font-size:14px; margin:0 0 20px;}
+  .stars{display:flex; gap:6px; margin-bottom:16px;}
+  .stars button{flex:1; font-size:26px; background:#0C1526; border:1px solid var(--line); border-radius:10px; color:var(--muted); padding:8px 0; cursor:pointer;}
+  .stars button.on{color:var(--amber); border-color:var(--amber);}
+  textarea{width:100%; padding:12px; border-radius:8px; border:1px solid var(--line); background:#0C1526; color:var(--text); font-size:15px; font-family:inherit;}
+  textarea:focus{outline:none; border-color:var(--pulse);}
+  .send{width:100%; margin-top:16px; padding:13px; border:none; border-radius:9px; background:var(--pulse); color:#052A21; font-weight:600; font-size:15px; cursor:pointer; font-family:'Space Grotesk',sans-serif;}
+  .send:disabled{opacity:.6;}
+  .msg{font-size:14px; margin-top:12px; min-height:18px;}
+  .fine{font-size:11px; color:var(--muted); margin-top:16px;}
+  .hp{position:absolute; left:-9999px;}
+</style>
+</head>
+<body>
+  <div class="card" id="card">
+    <h1 id="title">How was your visit?</h1>
+    <p>Your feedback goes straight to the owner. It is private and not posted publicly.</p>
+    <div class="stars" id="stars" role="radiogroup" aria-label="Rating"></div>
+    <textarea id="text" rows="5" maxlength="2000" placeholder="What went well, and what could be better?"></textarea>
+    <input class="hp" id="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <button class="send" id="send">Send feedback</button>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="fine">Please don't include personal details. Any names, phone numbers or emails are removed automatically. Powered by LOCALPulse.</div>
+  </div>
+<script src="/js/config.js"></script>
+<script src="/js/feedback.js"></script>
+</body>
+</html>

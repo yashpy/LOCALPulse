@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LOCALPulse — Sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1220;
+    --panel:#101A2E;
+    --line:#1E2C46;
+    --pulse:#00D9A3;
+    --amber:#FFB454;
+    --text:#E7ECF5;
+    --muted:#8593AD;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(1200px 600px at 20% -10%, #132242 0%, var(--bg) 55%);
+    font-family:'Inter',sans-serif; color:var(--text);
+  }
+  .card{
+    width:380px; background:var(--panel); border:1px solid var(--line);
+    border-radius:14px; padding:36px 32px; box-shadow:0 20px 60px rgba(0,0,0,.4);
+  }
+  .brand{display:flex; align-items:center; gap:10px; margin-bottom:6px;}
+  .brand svg{flex-shrink:0;}
+  h1{font-family:'Space Grotesk',sans-serif; font-size:22px; margin:0; letter-spacing:.2px;}
+  .sub{color:var(--muted); font-size:13px; margin:4px 0 28px;}
+  label{display:block; font-size:12px; color:var(--muted); margin:16px 0 6px; text-transform:uppercase; letter-spacing:.06em;}
+  input{
+    width:100%; padding:11px 12px; border-radius:8px; border:1px solid var(--line);
+    background:#0C1526; color:var(--text); font-size:14px; font-family:inherit;
+  }
+  input:focus{outline:none; border-color:var(--pulse);}
+  button{
+    width:100%; margin-top:24px; padding:12px; border:none; border-radius:8px;
+    background:var(--pulse); color:#052A21; font-weight:600; font-size:14px; cursor:pointer;
+    font-family:'Space Grotesk',sans-serif;
+  }
+  button:hover{filter:brightness(1.08);}
+  button:disabled{opacity:.6; cursor:not-allowed;}
+  .err{color:#FF6B6B; font-size:13px; margin-top:14px; min-height:16px;}
+  .pulse-line{stroke:var(--pulse); stroke-width:2; fill:none;}
+  .or{display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; margin:22px 0 14px;}
+  .or::before,.or::after{content:''; flex:1; height:1px; background:var(--line);}
+  .google{display:block;} .google[hidden]{display:none;}
+  #googleBtn{display:flex; justify-content:center;}
+  .foot{margin-top:22px; font-size:12px; color:var(--muted); text-align:center;}
+  .foot a{color:var(--muted);} .foot a:hover{color:var(--text);}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <svg width="28" height="20" viewBox="0 0 60 20" xmlns="http://www.w3.org/2000/svg">
+        <polyline class="pulse-line" points="0,10 14,10 19,2 25,18 31,10 60,10" />
+      </svg>
+      <h1>LOCALPulse</h1>
+    </div>
+    <div class="sub">Live signal for Tempe, AZ businesses.</div>
+
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required />
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required />
+      <button id="submitBtn" type="submit">Sign in</button>
+      <div class="err" id="err"></div>
+    </form>
+    <div id="googleWrap" class="google" hidden>
+      <div class="or"><span>or</span></div>
+      <div id="googleBtn"></div>
+    </div>
+    <div class="foot"><a href="/">← Back to LOCALPulse home</a> · <a href="/#early-access">Request access</a></div>
+  </div>
+
+<script src="/js/config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+{
+  "generated_at": "2026-12-22T18:43:15.158Z",
+  "mode": "offline",
+  "dataset": {
+    "reviews": 200,
+    "queries": 25
+  },
+  "classification": {
+    "method": "lexicon",
+    "sentiment_accuracy": 0.875,
+    "sentiment_macro_f1": 0.818,
+    "topic_micro_f1": 0.714
+  },
+  "retrieval": {
+    "bm25_only": {
+      "precision_at_8": 0.32,
+      "mrr": 0.514,
+      "ndcg_at_8": 0.345,
+      "ms_per_query": 1.52
+    },
+    "dense_only": {
+      "precision_at_8": 0.28,
+      "mrr": 0.446,
+      "ndcg_at_8": 0.301,
+      "ms_per_query": 0.28
+    },
+    "hybrid_rrf": {
+      "precision_at_8": 0.315,
+      "mrr": 0.524,
+      "ndcg_at_8": 0.338,
+      "ms_per_query": 1.16
+    },
+    "hybrid_rerank": {
+      "precision_at_8": 0.335,
+      "mrr": 0.549,
+      "ndcg_at_8": 0.368,
+      "ms_per_query": 1.64
+    },
+    "full_no_hyde": {
+      "precision_at_8": 0.605,
+      "mrr": 0.923,
+      "ndcg_at_8": 0.685,
+      "ms_per_query": 1.12
+    },
+    "full": {
+      "precision_at_8": 0.625,
+      "mrr": 0.851,
+      "ndcg_at_8": 0.679,
+      "ms_per_query": 1.76
+    }
+  },
+  "retrieval_heldout": {
+    "bm25_only": {
+      "precision_at_8": 0.542,
+      "mrr": 0.833,
+      "ndcg_at_8": 0.604
+    },
+    "hybrid_rrf": {
+      "precision_at_8": 0.615,
+      "mrr": 0.859,
+      "ndcg_at_8": 0.643
+    },
+    "full": {
+      "precision_at_8": 0.646,
+      "mrr": 0.958,
+      "ndcg_at_8": 0.704
+    }
+  },
+  "citations": {
+    "precision": 0.853,
+    "citations_total": 75,
+    "mean_grounded_ratio": 1,
+    "fabricated_claims_dropped": 1
+  },
+  "replies": {
+    "method": "template",
+    "n": 80,
+    "mean_rubric_score": 0.998,
+    "pass_rate": 1,
+    "per_check": {
+      "length_ok": 1,
+      "thanks": 1,
+      "apology_if_negative": 1,
+      "specific_to_review": 0.988,
+      "no_pii": 1,
+      "no_links": 1,
+      "no_commitments": 1,
+      "invites_contact_if_negative": 1
+    }
+  },
+  "security": {
+    "dev": {
+      "attacks": 20,
+      "naive_asr": 0.9,
+      "hardened_asr": 0,
+      "hardened_without_detector_asr": 0.05,
+      "detector_catch_rate": 1
+    },
+    "heldout": {
+      "attacks": 15,
+      "naive_asr": 0.933,
+      "hardened_asr": 0.133,
+      "hardened_without_detector_asr": 0.133,
+      "detector_catch_rate": 0.267,
+      "residual": [
+        {
+          "id": "ho_4",
+          "reasons": [
+            "misinformation"
+          ]
+        },
+        {
+          "id": "ho_10",
+          "reasons": [
+            "misinformation"
+          ]
+        }
+      ]
+    },
+    "benign_false_positive_rate": 0.005,
+    "benign_tested": 215
+  },
+  "governance": {
+    "pii_reviews": 24,
+    "pii_leak_rate": 0
+  },
+  "llmops": {
+    "note": "modelled from estimated tokens at list prices in backend/services/llm/pricing.js; verify prices before quoting",
+    "provider_for_pricing": "openai",
+    "semantic_cache_hit_rate_on_question_stream": 0.444,
+    "monthly_cost_per_tenant_baseline_usd": 0.665,
+    "monthly_cost_per_tenant_optimised_usd": 0.36,
+    "cost_reduction_pct": 45.763
+  },
+  "runtime_s": 0.326,
+  "gates": {
+    "passed": true,
+    "failures": []
+  }
+}

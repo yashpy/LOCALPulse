@@ -1,0 +1,67 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # app connects as a NON superuser so RLS is really enforced in tests
+      DATABASE_URL: postgres://lp_app:lp_app@localhost:5432/localpulse_test
+      JWT_SECRET: ci-secret
+      LLM_OFFLINE: "true"
+      HAS_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: backend/package-lock.json }
+      - name: Create app role + database
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE ROLE lp_app LOGIN PASSWORD 'lp_app' NOSUPERUSER NOBYPASSRLS"
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE localpulse_test OWNER lp_app"
+          PGPASSWORD=postgres psql -h localhost -U postgres -d localpulse_test -c "CREATE EXTENSION vector; CREATE EXTENSION pgcrypto;"
+      - run: npm ci
+        working-directory: backend
+      - name: Unit + integration tests
+        run: npm test
+        working-directory: backend
+      - name: Evals (offline, gated)
+        run: node evals/run.js
+      - name: Evals with LLM (only when a key secret exists)
+        if: ${{ env.HAS_KEY == 'true' }}
+        env:
+          LLM_OFFLINE: "false"
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: node evals/run.js || echo "::warning::LLM eval gates failed"
+      - name: HNSW recall/latency benchmark
+        run: node evals/hnsw_bench.js 20000 100
+      - name: Publish eval summary
+        if: always()
+        run: |
+          cat evals/RESULTS.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Comment eval results on PR
+        if: github.event_name == 'pull_request'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: evals
+          path: evals/RESULTS.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: |
+            evals/results.json
+            evals/RESULTS.md
+            evals/hnsw_results.json

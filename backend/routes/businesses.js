@@ -2,7 +2,8 @@ const express = require('express');
 const { tenantQuery } = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { fetchYelpData, fetchGoogleData } = require('../services/places');
-const { analyzeReviews } = require('../services/openai');
+const db = require('../db');
+const { ingest, fromCachedData } = require('../services/ai/ingest');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -113,32 +114,19 @@ router.post('/:id/refresh', async (req, res) => {
     ]
   );
 
-  res.json({ business: update.rows[0] });
+  // Feed new Google reviews into the RAG corpus (redacted, classified,
+  // embedded). Failure here must not fail the refresh.
+  let ingested = null;
+  try {
+    ingested = await ingest(db, req.user, business.id, fromCachedData(cachedData));
+  } catch (err) {
+    console.error('review ingest failed', err.message);
+  }
+
+  res.json({ business: update.rows[0], ingested });
 });
 
-// POST /api/businesses/:id/advisor
-// AI advisor chat, grounded in the business's cached live data.
-router.post('/:id/advisor', async (req, res) => {
-  const { message } = req.body || {};
-  const { rows } = await tenantQuery(
-    req.user,
-    'SELECT * FROM businesses WHERE id = $1',
-    [req.params.id]
-  );
-  const business = rows[0];
-  if (!business) return res.status(404).json({ error: 'Not found' });
-
-  const result = await analyzeReviews(business, business.cached_data, message);
-  if (result.error) return res.status(502).json(result);
-
-  await tenantQuery(
-    req.user,
-    `INSERT INTO chat_logs (business_id, role, content) VALUES ($1, 'user', $2), ($1, 'assistant', $3)`,
-    [business.id, message || '(summary request)', result.reply]
-  );
-
-  res.json(result);
-});
+// POST /api/businesses/:id/advisor  -> moved to routes/ai.js (RAG + citations)
 
 // GET /api/businesses/:id/chat
 router.get('/:id/chat', async (req, res) => {
