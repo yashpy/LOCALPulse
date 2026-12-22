@@ -27,7 +27,7 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "finetune/adapter"))
     a = ap.parse_args()
 
-    yelp = load_dataset("yelp_review_full")
+    yelp = load_dataset("Yelp/yelp_review_full")
     ytrain = yelp["train"].shuffle(seed=42).select(range(a.train_size)).map(lambda x: {"label": stars_to_label(x["label"])})
     train = concatenate_datasets([ytrain, synthetic("train")]).shuffle(seed=42)
     evald = synthetic("test")
