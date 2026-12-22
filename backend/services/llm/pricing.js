@@ -4,8 +4,8 @@ const DEFAULT_PRICES = {
   'gpt-4o': { in: 2.5, out: 10.0 },
   'gpt-4o-mini': { in: 0.15, out: 0.6 },
   'text-embedding-3-small': { in: 0.02, out: 0 },
-  'llama-3.3-70b-versatile': { in: 0.59, out: 0.79 },
-  'llama-3.1-8b-instant': { in: 0.05, out: 0.08 },
+  'openai/gpt-oss-120b': { in: 0.15, out: 0.6 },
+  'openai/gpt-oss-20b': { in: 0.075, out: 0.3 },
   'local-hash-384': { in: 0, out: 0 },
   offline: { in: 0, out: 0 },
 };

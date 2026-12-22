@@ -52,6 +52,7 @@ function providerConfig() {
 // ---- OpenAI compatible (Groq, OpenAI) ----
 async function openaiChat(p, key, { model, messages, tools, json, temperature, maxTokens }) {
   const body = { model, messages, temperature, max_tokens: maxTokens };
+  if (/gpt-oss/.test(model)) { body.reasoning_effort = 'low'; body.max_tokens = maxTokens + 1000; }
   if (tools?.length) {
     body.tools = tools;
     body.tool_choice = 'auto';
@@ -66,6 +67,7 @@ async function openaiChat(p, key, { model, messages, tools, json, temperature, m
   if (!res.ok) {
     const err = new Error(`chat failed (${res.status})`);
     err.status = res.status;
+    err.detail = (await res.text().catch(() => '')).slice(0, 240);
     throw err;
   }
   const data = await res.json();
@@ -138,6 +140,7 @@ async function anthropicChat(p, key, { model, messages, tools, json, temperature
   if (!res.ok) {
     const err = new Error(`chat failed (${res.status})`);
     err.status = res.status;
+    err.detail = (await res.text().catch(() => '')).slice(0, 240);
     throw err;
   }
   const data = await res.json();
@@ -172,7 +175,7 @@ async function chat(req) {
       return { ...out, provider: name, model, attempts };
     } catch (err) {
       lastErr = err;
-      attempts.push({ provider: name, status: err.status || 'network' });
+      attempts.push({ provider: name, model, status: err.status || 'network', detail: err.detail || String(err.message).slice(0, 120) });
       trip(name, err.status);
     }
   }

@@ -5,7 +5,7 @@
 // Override per provider: GROQ_MODEL_SMALL, ANTHROPIC_MODEL_STRONG, ...
 
 const TIERS = {
-  groq: { small: 'llama-3.1-8b-instant', strong: 'llama-3.3-70b-versatile' },
+  groq: { small: 'openai/gpt-oss-20b', strong: 'openai/gpt-oss-120b' },
   anthropic: { small: 'claude-haiku-5-5', strong: 'claude-sonnet-5-5' },
   openai: { small: 'gpt-4o-mini', strong: 'gpt-4o' },
 };

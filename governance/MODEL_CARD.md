@@ -16,12 +16,12 @@
 ## Components
 | Component | Default | Alternatives |
 |---|---|---|
-| Classifier (sentiment, topics) | small routed LLM (gpt-4o-mini / llama-3.1-8b) | LoRA fine tuned DistilRoBERTa (`finetune/`), offline lexicon |
+| Classifier (sentiment, topics) | small routed LLM (gpt-oss-20b (Groq) / claude-haiku-5-5 / gpt-4o-mini) | LoRA fine tuned DistilRoBERTa (`finetune/`), offline lexicon |
 | Embeddings | text-embedding-3-small @ 384 dims | local feature hashing (offline) |
 | Vector index | pgvector HNSW (m=16, ef_construction=64, ef_search=64) | exact scan |
 | Sparse retrieval | Okapi BM25 per tenant | ParadeDB pg_search at scale |
 | Reranker | local feature reranker | Cohere Rerank, Jina, LLM rerank |
-| Generator | gpt-4o / llama-3.3-70b, JSON claims with citations | extractive answer (offline) |
+| Generator | gpt-oss-120b (Groq) / claude-sonnet-5-5 / gpt-4o, JSON claims with citations | extractive answer (offline) |
 
 ## Data
 * Inputs: public Google reviews for the business, Yelp ratings, private feedback via the business's own link, owner uploaded CSVs.

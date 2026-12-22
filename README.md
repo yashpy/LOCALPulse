@@ -146,7 +146,7 @@ Fill in:
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD` — your admin login
 - AI advisor — set `AI_PROVIDER` to `openai` or `groq`:
   - `openai`: fill in `OPENAI_API_KEY` (paid, usage-based). `AI_MODEL` defaults to `gpt-4o`.
-  - `groq`: fill in `GROQ_API_KEY` (free, no card, from console.groq.com/keys). `AI_MODEL` defaults to `llama-3.3-70b-versatile` — Groq only serves open models, not `gpt-4o`.
+  - `groq`: fill in `GROQ_API_KEY` (free, no card, from console.groq.com/keys). Models default to `openai/gpt-oss-20b` (small) and `openai/gpt-oss-120b` (strong); Groq retired the Llama 3.x models on Aug 16, 2026. Override with `GROQ_MODEL_SMALL` / `GROQ_MODEL_STRONG`.
 - `YELP_API_KEY` — from yelp.com/developers (Fusion API)
 - `GOOGLE_PLACES_API_KEY` — from console.cloud.google.com (enable Places API)
 
