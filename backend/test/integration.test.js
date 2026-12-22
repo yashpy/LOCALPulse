@@ -122,7 +122,8 @@ test('end to end: ingest, RLS isolation, RAG with citations, agent, approval, fe
     const audit = await call(A, 'GET', '/api/ops/audit');
     assert.ok(audit.body.calls.some((c) => c.cache_hit));
     // audit log is append only for the app role
-    await db.tenantQuery(AD.length ? admin : admin, `DELETE FROM llm_calls`);
+    // either RLS filters the DELETE to 0 rows, or the role has no DELETE grant at all
+    await db.tenantQuery(admin, `DELETE FROM llm_calls`).catch((e) => assert.match(e.message, /permission denied/));
     assert.ok((await call(AD, 'GET', '/api/ops/audit')).body.calls.length > 0, 'audit rows must survive a DELETE');
 
     // retention function runs

@@ -5,7 +5,12 @@ const path = require('path');
 const { pool } = require('./db');
 
 async function main() {
-  await pool.query(`CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  // The least privilege app role cannot run DDL; only create the tracking
+  // table when it is missing (migrations themselves run as the DB owner).
+  const exists = await pool.query(`SELECT to_regclass('schema_migrations') IS NOT NULL AS ok`);
+  if (!exists.rows[0].ok) {
+    await pool.query(`CREATE TABLE schema_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  }
   const files = [path.join(__dirname, 'db', 'schema.sql')].concat(
     fs.readdirSync(path.join(__dirname, 'db', 'migrations')).filter((f) => f.endsWith('.sql')).sort().map((f) => path.join(__dirname, 'db', 'migrations', f))
   );

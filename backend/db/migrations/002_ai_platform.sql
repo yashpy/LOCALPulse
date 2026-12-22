@@ -195,9 +195,15 @@ CREATE POLICY leads_admin_only ON leads
 CREATE OR REPLACE FUNCTION lp_apply_retention(
   review_days INT DEFAULT 730, audit_days INT DEFAULT 365, cache_days INT DEFAULT 7
 ) RETURNS TABLE(reviews_deleted BIGINT, audit_deleted BIGINT, cache_deleted BIGINT)
-LANGUAGE plpgsql AS $$
+-- Runs with the owner's rights so the least privilege app role (which has
+-- no DELETE on the audit log) can still apply policy. Floors stop anyone
+-- from calling it with 0 days to wipe data.
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE r BIGINT; a BIGINT; c BIGINT;
 BEGIN
+  review_days := GREATEST(review_days, 90);
+  audit_days := GREATEST(audit_days, 180);
+  cache_days := GREATEST(cache_days, 1);
   DELETE FROM reviews WHERE ingested_at < now() - make_interval(days => review_days);
   GET DIAGNOSTICS r = ROW_COUNT;
   DELETE FROM llm_calls WHERE created_at < now() - make_interval(days => audit_days);
