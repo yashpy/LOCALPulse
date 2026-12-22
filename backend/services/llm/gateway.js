@@ -3,7 +3,6 @@
 // Callers never call provider.chat directly.
 const crypto = require('crypto');
 const provider = require('./provider');
-const { route } = require('./router');
 const { costUsd } = require('./pricing');
 const { traceGeneration } = require('./tracing');
 
@@ -40,21 +39,22 @@ const sha = (x) => crypto.createHash('sha256').update(JSON.stringify(x)).digest(
  *           temperature?: number, maxTokens?: number, ctx?: any, flags?: object }} req
  */
 async function complete(req) {
-  const model = route(req.purpose);
   const t0 = Date.now();
   const base = {
     purpose: req.purpose,
     provider: provider.providerConfig().provider,
-    model,
+    model: 'pending',
     promptSha256: sha(req.messages),
     cacheHit: false,
     blocked: false,
     flags: req.flags || {},
   };
   try {
-    const out = await provider.chat({ model, messages: req.messages, tools: req.tools, json: req.json, temperature: req.temperature, maxTokens: req.maxTokens });
+    const out = await provider.chat({ purpose: req.purpose, messages: req.messages, tools: req.tools, json: req.json, temperature: req.temperature, maxTokens: req.maxTokens });
     const latencyMs = Date.now() - t0;
-    const row = { ...base, inputTokens: out.usage.in, outputTokens: out.usage.out, costUsd: costUsd(model, out.usage.in, out.usage.out), latencyMs };
+    const model = out.model;
+    const flags = out.attempts?.length ? { ...base.flags, failover: out.attempts } : base.flags;
+    const row = { ...base, provider: out.provider, model, flags, inputTokens: out.usage.in, outputTokens: out.usage.out, costUsd: costUsd(model, out.usage.in, out.usage.out), latencyMs };
     await audit(req.ctx, row);
     traceGeneration({
       name: req.purpose, model, input: req.messages, output: out.content || out.toolCalls,
@@ -63,7 +63,7 @@ async function complete(req) {
     return { ...out, model, costUsd: row.costUsd, latencyMs };
   } catch (err) {
     if (err.code !== 'LLM_OFFLINE') {
-      await audit(req.ctx, { ...base, model, inputTokens: 0, outputTokens: 0, costUsd: 0, latencyMs: Date.now() - t0, flags: { ...base.flags, error: err.message.slice(0, 200) } });
+      await audit(req.ctx, { ...base, model: 'none', inputTokens: 0, outputTokens: 0, costUsd: 0, latencyMs: Date.now() - t0, flags: { ...base.flags, error: err.message.slice(0, 200), attempts: err.attempts } });
     }
     throw err;
   }

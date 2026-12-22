@@ -225,7 +225,7 @@ async function main() {
   }, 0);
   results.llmops = {
     note: 'modelled from estimated tokens at list prices in backend/services/llm/pricing.js; verify prices before quoting',
-    provider_for_pricing: (process.env.AI_PROVIDER || 'openai'),
+    provider_for_pricing: (process.env.LLM_PROVIDERS || process.env.AI_PROVIDER || 'groq').split(',')[0],
     semantic_cache_hit_rate_on_question_stream: r3(hitRate),
     monthly_cost_per_tenant_baseline_usd: r3(priceBase),
     monthly_cost_per_tenant_optimised_usd: r3(priceOpt),

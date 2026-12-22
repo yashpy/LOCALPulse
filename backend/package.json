@@ -11,7 +11,8 @@
     "eval": "node ../evals/run.js",
     "mcp": "node mcp/server.js",
     "attack-demo": "node ../security/attack_demo.js",
-    "demo-seed": "node scripts/demo_seed.js"
+    "demo-seed": "node scripts/demo_seed.js",
+    "reembed": "node scripts/reembed.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

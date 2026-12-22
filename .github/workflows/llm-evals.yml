@@ -4,7 +4,7 @@ name: llm-evals
 on:
   workflow_dispatch:
   push:
-    branches: [feat/ai-platform-rag-agents-security]
+    branches: ['**']
     paths: ["backend/services/**", "evals/**", ".github/workflows/llm-evals.yml"]
 
 permissions:

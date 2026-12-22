@@ -13,15 +13,24 @@ const MAX_TEXT = 4000;
  * @param {Array<{source:string, external_id?:string, author?:string, rating?:number, text:string, time?:string|number}>} raw
  */
 async function prepare(raw, ctx) {
+  const valid = raw.filter((r) => r?.text && String(r.text).trim());
   const items = [];
-  for (const r of raw) {
-    if (!r?.text || !String(r.text).trim()) continue;
+  const CONCURRENCY = 8; // classify in parallel batches (serverless time limits)
+  for (let i = 0; i < valid.length; i += CONCURRENCY) {
+    items.push(...(await Promise.all(valid.slice(i, i + CONCURRENCY).map((r) => prepareOne(r, ctx)))));
+  }
+  const { vectors } = items.length ? await embed(items.map((i) => i.text)) : { vectors: [] };
+  items.forEach((it, i) => (it.embedding = vectors[i]));
+  return items;
+}
+
+async function prepareOne(r, ctx) {
     const clean = normalise(String(r.text).slice(0, MAX_TEXT));
     const { text, found } = redact(clean, { knownNames: r.author ? String(r.author).split(/\s+/) : [] });
     const inj = injectionScore(clean);
     const c = await classify(text, r.rating, ctx);
     const t = r.time ? new Date(typeof r.time === 'number' && r.time < 1e12 ? r.time * 1000 : r.time) : new Date();
-    items.push({
+    return {
       source: r.source,
       external_id: r.external_id || crypto.createHash('sha256').update(`${r.author || ''}|${r.time || ''}|${r.text}`).digest('hex').slice(0, 32),
       author_hash: pseudonym(r.author),
@@ -33,11 +42,7 @@ async function prepare(raw, ctx) {
       injection_score: inj.score,
       pii_found: found,
       injection_hits: inj.hits,
-    });
-  }
-  const { vectors } = items.length ? await embed(items.map((i) => i.text)) : { vectors: [] };
-  items.forEach((it, i) => (it.embedding = vectors[i]));
-  return items;
+    };
 }
 
 async function upsert(db, user, businessId, items) {
