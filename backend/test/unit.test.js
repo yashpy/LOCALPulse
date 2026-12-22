@@ -99,3 +99,20 @@ test('template replies pass the rubric and never promise money', () => {
   assert.ok(q.score >= 0.875, JSON.stringify(q));
   assert.doesNotMatch(d, /refund|discount|free/i);
 });
+
+test('bad API key: chat trips circuit breaker, embeddings fall back to local', async () => {
+  const realFetch = global.fetch;
+  let calls = 0;
+  global.fetch = async () => { calls++; return { ok: false, status: 401, text: async () => 'bad key' }; };
+  process.env.AI_PROVIDER = 'openai'; process.env.OPENAI_API_KEY = 'sk-bad'; process.env.EMBED_PROVIDER = 'openai'; process.env.LLM_OFFLINE = 'false';
+  delete require.cache[require.resolve('../services/llm/provider')];
+  const p = require('../services/llm/provider');
+  const e = await p.embed(['hello world']);
+  assert.strictEqual(e.model, 'local-hash-384');
+  assert.strictEqual(p.isOnline(), false, 'breaker open after 401');
+  await assert.rejects(() => p.chat({ model: 'gpt-4o', messages: [] }), /No LLM API key|offline/i);
+  assert.strictEqual(calls, 1, 'no further network calls while breaker is open');
+  global.fetch = realFetch;
+  delete process.env.OPENAI_API_KEY; process.env.EMBED_PROVIDER = 'local'; process.env.LLM_OFFLINE = 'true';
+  delete require.cache[require.resolve('../services/llm/provider')];
+});

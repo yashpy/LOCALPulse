@@ -18,7 +18,19 @@ function providerConfig() {
   return { provider, ...cfg };
 }
 
-const isOnline = () => Boolean(providerConfig().key) && process.env.LLM_OFFLINE !== 'true';
+// Circuit breaker: after an auth failure (bad / revoked key) stop calling
+// the provider for a while instead of failing every request slowly.
+let authFailedUntil = 0;
+const AUTH_COOLDOWN_MS = 5 * 60 * 1000;
+function noteAuthFailure(status) {
+  if (status === 401 || status === 403) {
+    authFailedUntil = Date.now() + AUTH_COOLDOWN_MS;
+    console.error(`LLM provider rejected the API key (${status}); using offline fallbacks for 5 minutes`);
+  }
+}
+
+const isOnline = () =>
+  Boolean(providerConfig().key) && process.env.LLM_OFFLINE !== 'true' && Date.now() >= authFailedUntil;
 
 /**
  * @returns {Promise<{ content: string, toolCalls: any[], usage: {in:number,out:number}, raw: any }>}
@@ -38,7 +50,10 @@ async function chat({ model, messages, tools, json = false, temperature = 0.2, m
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(Number(process.env.LLM_TIMEOUT_MS || 30000)),
   });
-  if (!res.ok) throw new Error(`${cfg.provider} chat failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
+  if (!res.ok) {
+    noteAuthFailure(res.status);
+    throw new Error(`${cfg.provider} chat failed (${res.status})`);
+  }
   const data = await res.json();
   const msg = data.choices?.[0]?.message || {};
   return {
@@ -55,17 +70,24 @@ async function chat({ model, messages, tools, json = false, temperature = 0.2, m
  * (Matryoshka truncation). Anything else uses the local hashing embedder.
  */
 async function embed(texts) {
-  const useOpenAI = process.env.EMBED_PROVIDER === 'openai' && process.env.OPENAI_API_KEY && process.env.LLM_OFFLINE !== 'true';
-  if (!useOpenAI) {
-    return { vectors: texts.map(embedOne), model: 'local-hash-384', tokens: 0 };
-  }
+  const local = () => ({ vectors: texts.map(embedOne), model: 'local-hash-384', tokens: 0 });
+  const useOpenAI =
+    process.env.EMBED_PROVIDER === 'openai' && process.env.OPENAI_API_KEY && process.env.LLM_OFFLINE !== 'true' && Date.now() >= authFailedUntil;
+  if (!useOpenAI) return local();
   const res = await fetch('https://api.openai.com/v1/embeddings', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
     body: JSON.stringify({ model: 'text-embedding-3-small', input: texts, dimensions: DIM }),
     signal: AbortSignal.timeout(30000),
   });
-  if (!res.ok) throw new Error(`embedding failed (${res.status})`);
+  if (!res.ok) {
+    noteAuthFailure(res.status);
+    // A bad key must not take the product down. Vectors from the local
+    // embedder live in a different space: run backend/scripts/reembed.js
+    // after fixing the key so the corpus is consistent again.
+    if (res.status === 401 || res.status === 403) return local();
+    throw new Error(`embedding failed (${res.status})`);
+  }
   const data = await res.json();
   return {
     vectors: data.data.map((d) => d.embedding),
