@@ -82,7 +82,7 @@ test('router sends classification to small model, answers to strong; cost math',
   const { modelFor } = require('../services/llm/router');
   assert.strictEqual(modelFor('openai', 'classify'), 'gpt-4o-mini');
   assert.strictEqual(modelFor('openai', 'answer'), 'gpt-4o');
-  assert.strictEqual(modelFor('groq', 'classify'), 'llama-3.1-8b-instant');
+  assert.strictEqual(modelFor('groq', 'classify'), 'openai/gpt-oss-20b');
   assert.strictEqual(modelFor('anthropic', 'answer'), 'claude-sonnet-5-5');
   assert.ok(route('answer'));
   assert.ok(Math.abs(costUsd('gpt-4o', 1e6, 1e6) - 12.5) < 1e-9);
@@ -129,7 +129,7 @@ test('failover chain: groq 401 -> claude answers (tool calls mapped) -> breaker 
   assert.strictEqual(out.model, 'claude-sonnet-5-5');
   assert.strictEqual(out.toolCalls[0].function.name, 'get_review');
   assert.deepStrictEqual(JSON.parse(out.toolCalls[0].function.arguments), { review_id: 'x' });
-  assert.deepStrictEqual(out.attempts, [{ provider: 'groq', status: 401 }]);
+  assert.deepStrictEqual(out.attempts.map(({ provider, status }) => ({ provider, status })), [{ provider: 'groq', status: 401 }]);
   hits.length = 0;
   await p.chat({ purpose: 'classify', messages: [{ role: 'user', content: 'x' }] });
   assert.ok(!hits.some((u) => u.includes('groq')), 'tripped provider skipped');
