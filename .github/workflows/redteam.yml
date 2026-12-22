@@ -1,0 +1,20 @@
+name: redteam
+on: workflow_dispatch
+jobs:
+  redteam:
+    runs-on: ubuntu-latest
+    env:
+      LP_BASE_URL: ${{ vars.STAGING_URL }}
+      LP_BUSINESS_ID: ${{ vars.STAGING_BUSINESS_ID }}
+      LP_FEEDBACK_TOKEN: ${{ vars.STAGING_FEEDBACK_TOKEN }}
+      LP_TOKEN: ${{ secrets.STAGING_OWNER_JWT }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install garak pyrit
+      - run: bash security/garak/run_garak.sh
+      - run: python security/pyrit/indirect_injection.py
+      - uses: actions/upload-artifact@v4
+        with: { name: redteam-reports, path: security/reports/ }

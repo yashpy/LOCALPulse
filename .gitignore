@@ -2,3 +2,7 @@ node_modules/
 .env
 *.log
 .vercel/
+__pycache__/
+*.pyc
+finetune/adapter/
+security/reports/

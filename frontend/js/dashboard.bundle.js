@@ -11,7 +11,7 @@
     const res = await fetch(`${API}${path}`, { ...opts, headers: authHeaders() });
     if (res.status === 401) {
       localStorage.removeItem("lp_token");
-      window.location.href = "/index.html";
+      window.location.href = "/login.html";
       throw new Error("Session expired");
     }
     const isJson = (_a = res.headers.get("content-type")) == null ? void 0 : _a.includes("application/json");
@@ -101,6 +101,7 @@
     const [refreshing, setRefreshing] = useState(false);
     const [editing, setEditing] = useState(false);
     const [advising, setAdvising] = useState(false);
+    const [insights, setInsights] = useState(false);
     const [err, setErr] = useState("");
     const refresh = async () => {
       setRefreshing(true);
@@ -125,7 +126,7 @@
     };
     const yelp = (_a = biz.cached_data) == null ? void 0 : _a.yelp;
     const google = (_b = biz.cached_data) == null ? void 0 : _b.google;
-    return /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("h3", null, biz.name), biz.address && /* @__PURE__ */ React.createElement("div", { className: "addr" }, biz.address), /* @__PURE__ */ React.createElement("div", { className: "stats" }, /* @__PURE__ */ React.createElement("div", { className: "stat" }, /* @__PURE__ */ React.createElement("div", { className: "num" }, yelp && !yelp.error ? `${yelp.rating}\u2605` : "\u2014"), /* @__PURE__ */ React.createElement("div", { className: "lbl" }, "Yelp (", yelp && !yelp.error ? yelp.reviewCount : 0, ")")), /* @__PURE__ */ React.createElement("div", { className: "stat" }, /* @__PURE__ */ React.createElement("div", { className: "num" }, google && !google.error ? `${google.rating}\u2605` : "\u2014"), /* @__PURE__ */ React.createElement("div", { className: "lbl" }, "Google (", google && !google.error ? google.userRatingsTotal : 0, ")"))), biz.cached_at && /* @__PURE__ */ React.createElement("div", { className: "addr", style: { marginTop: 10 } }, "Last refreshed ", new Date(biz.cached_at).toLocaleString()), err && /* @__PURE__ */ React.createElement("div", { className: "err" }, err), /* @__PURE__ */ React.createElement("div", { className: "card-actions" }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: refresh, disabled: refreshing }, refreshing ? "Refreshing\u2026" : "Refresh live data"), /* @__PURE__ */ React.createElement("button", { className: "btn secondary", onClick: () => setAdvising(true) }, "AI advisor"), /* @__PURE__ */ React.createElement("button", { className: "btn secondary", onClick: () => setEditing(true) }, "Edit"), isAdmin && /* @__PURE__ */ React.createElement("button", { className: "btn danger", onClick: remove }, "Delete")), editing && /* @__PURE__ */ React.createElement(EditModal, { business: biz, onClose: () => setEditing(false), onSaved: onChanged }), advising && /* @__PURE__ */ React.createElement(AdvisorModal, { business: biz, onClose: () => setAdvising(false) }));
+    return /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("h3", null, biz.name), biz.address && /* @__PURE__ */ React.createElement("div", { className: "addr" }, biz.address), /* @__PURE__ */ React.createElement("div", { className: "stats" }, /* @__PURE__ */ React.createElement("div", { className: "stat" }, /* @__PURE__ */ React.createElement("div", { className: "num" }, yelp && !yelp.error ? `${yelp.rating}\u2605` : "\u2014"), /* @__PURE__ */ React.createElement("div", { className: "lbl" }, "Yelp (", yelp && !yelp.error ? yelp.reviewCount : 0, ")")), /* @__PURE__ */ React.createElement("div", { className: "stat" }, /* @__PURE__ */ React.createElement("div", { className: "num" }, google && !google.error ? `${google.rating}\u2605` : "\u2014"), /* @__PURE__ */ React.createElement("div", { className: "lbl" }, "Google (", google && !google.error ? google.userRatingsTotal : 0, ")"))), biz.cached_at && /* @__PURE__ */ React.createElement("div", { className: "addr", style: { marginTop: 10 } }, "Last refreshed ", new Date(biz.cached_at).toLocaleString()), err && /* @__PURE__ */ React.createElement("div", { className: "err" }, err), /* @__PURE__ */ React.createElement("div", { className: "card-actions" }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: refresh, disabled: refreshing }, refreshing ? "Refreshing\u2026" : "Refresh live data"), /* @__PURE__ */ React.createElement("button", { className: "btn secondary", onClick: () => setAdvising(true) }, "Ask AI"), /* @__PURE__ */ React.createElement("button", { className: "btn secondary", onClick: () => setInsights(true) }, "Insights"), /* @__PURE__ */ React.createElement("button", { className: "btn secondary", onClick: () => setEditing(true) }, "Edit"), isAdmin && /* @__PURE__ */ React.createElement("button", { className: "btn danger", onClick: remove }, "Delete")), editing && /* @__PURE__ */ React.createElement(EditModal, { business: biz, onClose: () => setEditing(false), onSaved: onChanged }), advising && /* @__PURE__ */ React.createElement(window.LPPanels.AskModal, { business: biz, onClose: () => setAdvising(false) }), insights && /* @__PURE__ */ React.createElement(window.LPPanels.InsightsModal, { business: biz, onClose: () => setInsights(false) }));
   }
   function App() {
     const [user] = useState(() => JSON.parse(localStorage.getItem("lp_user") || "null"));
@@ -133,6 +134,7 @@
     const [loading, setLoading] = useState(true);
     const [err, setErr] = useState("");
     const [showNewOwner, setShowNewOwner] = useState(false);
+    const [showOps, setShowOps] = useState(false);
     const load = useCallback(async () => {
       setLoading(true);
       setErr("");
@@ -149,16 +151,16 @@
       load();
     }, [load]);
     if (!user) {
-      window.location.href = "/index.html";
+      window.location.href = "/login.html";
       return null;
     }
     const isAdmin = user.role === "admin";
     const signOut = () => {
       localStorage.removeItem("lp_token");
       localStorage.removeItem("lp_user");
-      window.location.href = "/index.html";
+      window.location.href = "/login.html";
     };
-    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("div", { className: "brand" }, /* @__PURE__ */ React.createElement(PulseLogo, null), /* @__PURE__ */ React.createElement("h1", null, "LOCALPulse"), /* @__PURE__ */ React.createElement("span", { className: "role-badge" }, user.role)), /* @__PURE__ */ React.createElement("button", { className: "signout", onClick: signOut }, "Sign out (", user.email, ")")), /* @__PURE__ */ React.createElement("main", null, /* @__PURE__ */ React.createElement("div", { className: "toolbar" }, /* @__PURE__ */ React.createElement("h2", null, isAdmin ? "All businesses" : "Your business"), isAdmin && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setShowNewOwner(true) }, "+ New owner account")), loading && /* @__PURE__ */ React.createElement("div", { className: "loading" }, "Loading\u2026"), err && /* @__PURE__ */ React.createElement("div", { className: "err" }, err), !loading && businesses.length === 0 && /* @__PURE__ */ React.createElement("div", { className: "empty" }, "No businesses yet. ", isAdmin ? "Create an owner account to get started." : ""), /* @__PURE__ */ React.createElement("div", { className: "grid" }, businesses.map((b) => /* @__PURE__ */ React.createElement(BusinessCard, { key: b.id, biz: b, isAdmin, onChanged: load })))), showNewOwner && /* @__PURE__ */ React.createElement(NewOwnerModal, { onClose: () => setShowNewOwner(false), onCreated: load }));
+    return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("header", null, /* @__PURE__ */ React.createElement("div", { className: "brand" }, /* @__PURE__ */ React.createElement(PulseLogo, null), /* @__PURE__ */ React.createElement("h1", null, "LOCALPulse"), /* @__PURE__ */ React.createElement("span", { className: "role-badge" }, user.role)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8 } }, /* @__PURE__ */ React.createElement("button", { className: "signout", onClick: () => setShowOps(true) }, isAdmin ? "AI ops & leads" : "AI usage"), /* @__PURE__ */ React.createElement("button", { className: "signout", onClick: signOut }, "Sign out (", user.email, ")"))), /* @__PURE__ */ React.createElement("main", null, /* @__PURE__ */ React.createElement("div", { className: "toolbar" }, /* @__PURE__ */ React.createElement("h2", null, isAdmin ? "All businesses" : "Your business"), isAdmin && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setShowNewOwner(true) }, "+ New owner account")), loading && /* @__PURE__ */ React.createElement("div", { className: "loading" }, "Loading\u2026"), err && /* @__PURE__ */ React.createElement("div", { className: "err" }, err), !loading && businesses.length === 0 && /* @__PURE__ */ React.createElement("div", { className: "empty" }, "No businesses yet. ", isAdmin ? "Create an owner account to get started." : ""), /* @__PURE__ */ React.createElement("div", { className: "grid" }, businesses.map((b) => /* @__PURE__ */ React.createElement(BusinessCard, { key: b.id, biz: b, isAdmin, onChanged: load })))), showNewOwner && /* @__PURE__ */ React.createElement(NewOwnerModal, { onClose: () => setShowNewOwner(false), onCreated: load }), showOps && /* @__PURE__ */ React.createElement(window.LPPanels.OpsModal, { isAdmin, onClose: () => setShowOps(false) }));
   }
   ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(App, null));
 })();

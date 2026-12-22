@@ -1,0 +1,40 @@
+{
+  "n_vectors": 20000,
+  "dims": 384,
+  "queries": 100,
+  "index": "hnsw m=16 ef_construction=64",
+  "build_seconds": 3.353,
+  "exact_scan_ms_per_query": 13.97,
+  "results": [
+    {
+      "ef_search": 10,
+      "recall_at_10": 0.85,
+      "ms_per_query": 0.68
+    },
+    {
+      "ef_search": 20,
+      "recall_at_10": 0.936,
+      "ms_per_query": 0.69
+    },
+    {
+      "ef_search": 40,
+      "recall_at_10": 0.976,
+      "ms_per_query": 0.86
+    },
+    {
+      "ef_search": 64,
+      "recall_at_10": 0.979,
+      "ms_per_query": 1.03
+    },
+    {
+      "ef_search": 100,
+      "recall_at_10": 0.99,
+      "ms_per_query": 1.1
+    },
+    {
+      "ef_search": 200,
+      "recall_at_10": 1,
+      "ms_per_query": 1.63
+    }
+  ]
+}

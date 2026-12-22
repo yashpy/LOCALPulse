@@ -1,0 +1,41 @@
+name: llm-evals
+# Runs the eval harness against a REAL model when an API key secret exists,
+# and commits evals/results_llm.json + RESULTS_LLM.md back to the branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/ai-platform-rag-agents-security]
+    paths: ["backend/services/**", "evals/**", ".github/workflows/llm-evals.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  llm-evals:
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: backend/package-lock.json }
+      - run: npm ci
+        working-directory: backend
+      - name: Pick provider
+        run: |
+          if [ -n "$OPENAI_API_KEY" ]; then echo "AI_PROVIDER=openai" >> $GITHUB_ENV; echo "EMBED_PROVIDER=openai" >> $GITHUB_ENV;
+          elif [ -n "$GROQ_API_KEY" ]; then echo "AI_PROVIDER=groq" >> $GITHUB_ENV;
+          else echo "No OPENAI_API_KEY or GROQ_API_KEY secret; nothing to run"; echo "SKIP=1" >> $GITHUB_ENV; fi
+      - name: Run evals with real model
+        if: env.SKIP != '1'
+        run: EVAL_OUT=llm node evals/run.js || echo "::warning::LLM eval gates failed (results still recorded)"
+      - name: Commit results
+        if: env.SKIP != '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add evals/results_llm.json evals/RESULTS_LLM.md
+          git commit -m "evals: record real model results [skip ci]" || exit 0
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

@@ -1,0 +1,40 @@
+name: finetune
+# CPU LoRA fine tune on GitHub runners (no GPU needed for DistilRoBERTa at this size).
+# Commits finetune/results.json back to the branch so results are versioned.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/ai-platform-rag-agents-security]
+    paths: ["finetune/**", ".github/workflows/finetune.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  lora:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - name: Install (CPU torch)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install "transformers>=4.44" "peft>=0.12" "datasets>=2.20" scikit-learn openai
+      - name: Train LoRA adapter
+        run: python finetune/train_lora.py --train_size 3000 --epochs 2 --max_len 128 --batch 32
+      - name: Compare (LoRA always; GPT-4o when OPENAI_API_KEY secret exists)
+        run: python finetune/compare.py
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add finetune/results.json
+          git commit -m "finetune: record LoRA vs GPT-4o results [skip ci]" || exit 0
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+      - uses: actions/upload-artifact@v4
+        with: { name: lora-adapter, path: finetune/adapter }
