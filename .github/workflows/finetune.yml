@@ -4,7 +4,7 @@ name: finetune
 on:
   workflow_dispatch:
   push:
-    branches: [feat/ai-platform-rag-agents-security]
+    branches: ['**']
     paths: ["finetune/**", ".github/workflows/finetune.yml"]
 
 permissions:

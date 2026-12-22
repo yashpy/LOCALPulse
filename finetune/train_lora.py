@@ -28,7 +28,9 @@ def main():
     a = ap.parse_args()
 
     yelp = load_dataset("Yelp/yelp_review_full")
-    ytrain = yelp["train"].shuffle(seed=42).select(range(a.train_size)).map(lambda x: {"label": stars_to_label(x["label"])})
+    ysub = yelp["train"].shuffle(seed=42).select(range(a.train_size))
+    # rebuild with plain int labels so features match the synthetic set
+    ytrain = Dataset.from_dict({"text": ysub["text"], "label": [stars_to_label(l) for l in ysub["label"]]})
     train = concatenate_datasets([ytrain, synthetic("train")]).shuffle(seed=42)
     evald = synthetic("test")
 
