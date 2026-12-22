@@ -79,9 +79,12 @@ test('query understanding: time windows and intent', () => {
 });
 
 test('router sends classification to small model, answers to strong; cost math', () => {
-  process.env.AI_PROVIDER = 'openai';
-  assert.strictEqual(route('classify'), 'gpt-4o-mini');
-  assert.strictEqual(route('answer'), 'gpt-4o');
+  const { modelFor } = require('../services/llm/router');
+  assert.strictEqual(modelFor('openai', 'classify'), 'gpt-4o-mini');
+  assert.strictEqual(modelFor('openai', 'answer'), 'gpt-4o');
+  assert.strictEqual(modelFor('groq', 'classify'), 'llama-3.1-8b-instant');
+  assert.strictEqual(modelFor('anthropic', 'answer'), 'claude-sonnet-5-5');
+  assert.ok(route('answer'));
   assert.ok(Math.abs(costUsd('gpt-4o', 1e6, 1e6) - 12.5) < 1e-9);
 });
 
@@ -100,18 +103,52 @@ test('template replies pass the rubric and never promise money', () => {
   assert.doesNotMatch(d, /refund|discount|free/i);
 });
 
-test('bad API key: chat trips circuit breaker, embeddings fall back to local', async () => {
+test('failover chain: groq 401 -> claude answers (tool calls mapped) -> breaker skips groq next time', async () => {
   const realFetch = global.fetch;
-  let calls = 0;
-  global.fetch = async () => { calls++; return { ok: false, status: 401, text: async () => 'bad key' }; };
-  process.env.AI_PROVIDER = 'openai'; process.env.OPENAI_API_KEY = 'sk-bad'; process.env.EMBED_PROVIDER = 'openai'; process.env.LLM_OFFLINE = 'false';
+  const hits = [];
+  global.fetch = async (url, opts) => {
+    hits.push(url);
+    if (url.includes('groq')) return { ok: false, status: 401, text: async () => 'bad' };
+    if (url.includes('anthropic')) {
+      const body = JSON.parse(opts.body);
+      assert.strictEqual(body.messages[0].role, 'user');
+      if (body.tools) {
+        assert.ok(body.system.includes('SYS'));
+        assert.strictEqual(body.tools[0].input_schema.type, 'object');
+      }
+      return { ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: 'ok' }, { type: 'tool_use', id: 'tu1', name: 'get_review', input: { review_id: 'x' } }], usage: { input_tokens: 10, output_tokens: 5 } }) };
+    }
+    throw new Error('openai must not be called');
+  };
+  Object.assign(process.env, { LLM_OFFLINE: 'false', LLM_PROVIDERS: 'groq,anthropic,openai', GROQ_API_KEY: 'g', ANTHROPIC_API_KEY: 'a', OPENAI_API_KEY: 'o', EMBED_PROVIDER: 'local' });
   delete require.cache[require.resolve('../services/llm/provider')];
   const p = require('../services/llm/provider');
-  const e = await p.embed(['hello world']);
-  assert.strictEqual(e.model, 'local-hash-384');
-  assert.strictEqual(p.isOnline(), false, 'breaker open after 401');
-  await assert.rejects(() => p.chat({ model: 'gpt-4o', messages: [] }), /No LLM API key|offline/i);
-  assert.strictEqual(calls, 1, 'no further network calls while breaker is open');
+  const tools = [{ type: 'function', function: { name: 'get_review', parameters: { type: 'object', properties: {} } } }];
+  const out = await p.chat({ purpose: 'agent', messages: [{ role: 'system', content: 'SYS' }, { role: 'user', content: 'hi' }], tools });
+  assert.strictEqual(out.provider, 'anthropic');
+  assert.strictEqual(out.model, 'claude-sonnet-5-5');
+  assert.strictEqual(out.toolCalls[0].function.name, 'get_review');
+  assert.deepStrictEqual(JSON.parse(out.toolCalls[0].function.arguments), { review_id: 'x' });
+  assert.deepStrictEqual(out.attempts, [{ provider: 'groq', status: 401 }]);
+  hits.length = 0;
+  await p.chat({ purpose: 'classify', messages: [{ role: 'user', content: 'x' }] });
+  assert.ok(!hits.some((u) => u.includes('groq')), 'tripped provider skipped');
+  // tool result round trip converts to Anthropic tool_result blocks
+  const conv = p.toAnthropic([{ role: 'user', content: 'q' }, out.raw, { role: 'tool', tool_call_id: 'tu1', content: '{}' }]);
+  assert.strictEqual(conv.messages[2].content[0].type, 'tool_result');
+  global.fetch = realFetch;
+  for (const k of ['GROQ_API_KEY', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'LLM_PROVIDERS']) delete process.env[k];
+  process.env.LLM_OFFLINE = 'true';
+  delete require.cache[require.resolve('../services/llm/provider')];
+});
+
+test('bad OpenAI embedding key falls back to local vectors', async () => {
+  const realFetch = global.fetch;
+  global.fetch = async () => ({ ok: false, status: 401, text: async () => 'bad' });
+  Object.assign(process.env, { LLM_OFFLINE: 'false', OPENAI_API_KEY: 'o', EMBED_PROVIDER: 'openai' });
+  delete require.cache[require.resolve('../services/llm/provider')];
+  const p = require('../services/llm/provider');
+  assert.strictEqual((await p.embed(['hello'])).model, 'local-hash-384');
   global.fetch = realFetch;
   delete process.env.OPENAI_API_KEY; process.env.EMBED_PROVIDER = 'local'; process.env.LLM_OFFLINE = 'true';
   delete require.cache[require.resolve('../services/llm/provider')];

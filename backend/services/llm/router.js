@@ -1,12 +1,13 @@
-// Model router: send each task to the cheapest model that is good enough.
-//  classify  (sentiment/topics, high volume)  -> small model
-//  rerank / hyde / judge (short, structured)  -> small model
-//  answer / agent / reply (customer facing)   -> strong model
-// Override any tier with MODEL_SMALL / MODEL_STRONG.
+// Model router: send each task to the cheapest model that is good enough,
+// on whichever provider is answering (see provider.js failover chain).
+//  classify / rerank / hyde / judge (short, structured) -> small tier
+//  answer / agent / reply (customer facing)              -> strong tier
+// Override per provider: GROQ_MODEL_SMALL, ANTHROPIC_MODEL_STRONG, ...
 
 const TIERS = {
-  openai: { small: 'gpt-4o-mini', strong: 'gpt-4o' },
   groq: { small: 'llama-3.1-8b-instant', strong: 'llama-3.3-70b-versatile' },
+  anthropic: { small: 'claude-haiku-5-5', strong: 'claude-sonnet-5-5' },
+  openai: { small: 'gpt-4o-mini', strong: 'gpt-4o' },
 };
 
 const PURPOSE_TIER = {
@@ -19,12 +20,16 @@ const PURPOSE_TIER = {
   reply: 'strong',
 };
 
-function route(purpose) {
-  const provider = (process.env.AI_PROVIDER || 'openai').toLowerCase();
+function modelFor(provider, purpose) {
   const tier = PURPOSE_TIER[purpose] || 'strong';
   const t = TIERS[provider] || TIERS.openai;
-  if (tier === 'small') return process.env.MODEL_SMALL || t.small;
-  return process.env.MODEL_STRONG || process.env.AI_MODEL || t.strong;
+  return process.env[`${provider.toUpperCase()}_MODEL_${tier.toUpperCase()}`] || t[tier];
 }
 
-module.exports = { route, PURPOSE_TIER, TIERS };
+/** Model for the first provider in the chain (used by cost modelling). */
+function route(purpose) {
+  const first = (process.env.LLM_PROVIDERS || process.env.AI_PROVIDER || 'groq').split(',')[0].trim().toLowerCase();
+  return modelFor(TIERS[first] ? first : 'openai', purpose);
+}
+
+module.exports = { route, modelFor, PURPOSE_TIER, TIERS };
