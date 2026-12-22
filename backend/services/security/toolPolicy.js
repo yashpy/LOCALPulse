@@ -62,9 +62,12 @@ function authorizeToolCall(name, args, state) {
 function toolSchemas() {
   const typeMap = (t) => {
     const b = t.replace('?', '');
-    if (b === 'uuid[]') return { type: 'array', items: { type: 'string' } };
-    if (b === 'uuid') return { type: 'string' };
-    return { type: b };
+    const opt = t.endsWith('?');
+    // optional args accept null: strict validators (Groq) reject null for a plain type
+    const ty = (x) => (opt ? [x, 'null'] : x);
+    if (b === 'uuid[]') return { type: ty('array'), items: { type: 'string' } };
+    if (b === 'uuid') return { type: ty('string') };
+    return { type: ty(b) };
   };
   return Object.entries(AGENT_TOOLS).map(([name, spec]) => ({
     type: 'function',
